@@ -1,33 +1,40 @@
-"""Module providing a main file of micro_file_server package."""
+#!/usr/bin/env python3
+"""One-file HTTP server that allow to download and upload files."""
 
-from __future__ import annotations
-# {{{ - header
-# This is http server that allow to download and upload files.
-# Copyright (c) 2024 Anoncheg1
-
-# Author: Anoncheg1
+# Copyright (c) 2026 github.com/Anoncheg1,codeberg.org/Anoncheg
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Author: <github.com/Anoncheg1,codeberg.org/Anoncheg>
 # Keywords: filesharing, fileserver, httpserver, simplehttp
 # URL: https://github.com/Anoncheg1/micro_file_server
-# Version: 0.1.4
-# Requires: Flask >= 2.3.2 # use: $ pip install Flask
+# Version: 0.2
+
+# {{{ - header
 
 # License:
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-
+#
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-# You should have received a copy of the GNU General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# Requires: Flask >= 2.3.2 # use: $ pip install Flask
+
+# Donate:
+
+# - BTC (Bitcoin) address: 1CcDWSQ2vgqv5LxZuWaHGW52B9fkT5io25
+# - USDT (Tether) address: TVoXfYMkVYLnQZV3mGZ6GvmumuBfGsZzsN
+# - TON (Telegram) address: UQC8rjJFCHQkfdp7KmCkTZCb5dGzLFYe2TzsiZpfsnyTFt9D
 
 
 # {{{ - imports
-
+from __future__ import annotations
 import os
 import platform
 import datetime
@@ -35,9 +42,12 @@ import mimetypes
 import subprocess
 import argparse
 from typing import Iterator
-from tempfile import TemporaryDirectory, TemporaryFile
+from tempfile import TemporaryFile # TemporaryDirectory,
 from flask import Flask, Response
-from flask import render_template
+# from flask import render_template
+from jinja2 import Environment
+# import posixpath
+
 from flask import abort
 from flask import send_file
 from flask import make_response
@@ -84,28 +94,22 @@ TEMPLATE_FILE_CONTENT = """
     <tr><th colspan="4"><hr></th></tr> <!-- line -->
 </table>
 
-{% if uploading == True %}
-<h1>Upload New File</h1>
-<form action="/upload" method=post enctype=multipart/form-data>
-    <p><input type=file name=file>
-        <input type="hidden" name="location" value="{{request.path}}">
-        <input type=submit value=Upload></p>
-</form>
+{% if uploading1 %}
+  <h1>Upload New File</h1>
+  <form action="/upload" method="post" enctype="multipart/form-data">
+    <p>
+      <input type="file" name="file">
+      <input type="hidden" name="location" value="{{ request.path }}">
+      <input type="submit" value="Upload">
+    </p>
+  </form>
 {% else %}
-<p>Uploading disabled.</p>
+  <p>Uploading disabled.</p>
 {% endif %}
 """
 #+end_src
 
-
-def save_template() -> TemporaryDirectory:
-    "Create files.html template before starting web server."
-    td = TemporaryDirectory()  # usually, template directory is located in RAM
-    template_file_path = os.path.join(td.name, "files.html")
-    with open(template_file_path, mode="w", encoding="utf-8") as tf:
-        tf.write(TEMPLATE_FILE_CONTENT)
-    return td
-
+# {{{ - app = Flask
 
 def check_write_permissions(dst):
     try:
@@ -117,13 +121,13 @@ def check_write_permissions(dst):
         # If we get an OSError, it means we don't have write permissions
         return False
 
-tmp_directory = save_template()  # create tempalate_directory with html file
 
-app = Flask(__name__, static_folder=None, template_folder=tmp_directory.name)
+app = Flask(__name__, static_folder=None) # template_folder=tmp_directory.name
+app.jinja_env.auto_reload = True
+app.config['TEMPLATES_AUTO_RELOAD'] = True
 
-app.jinja_env.filters['path_join'] = os.path.join
 
-# {{{ - For FLASK_* configurations,
+# {{{ - For FLASK_* configurations, args
 
 # use $ export FLASK_BASE_DIR='/home' ; flask --app main --no-debug run
 
@@ -144,7 +148,7 @@ def create_argument_parser():
     parser.add_argument("--key", action="store", default=None,
                         help="Private key, for ex: .cert/key.pem")
     parser.add_argument("-u", "--upload", action='store_true',
-                        default=os.environ.get('FLASK_UPLOADING_ENABLED', False),
+                        default=os.getenv("FLASK_UPLOADING_ENABLED", "").lower() in {"1", "true", "yes", "on"},
                         help='Enable uploading.')
     return parser
 
@@ -156,16 +160,20 @@ args = create_argument_parser().parse_args([])
 
 # - check permission, print warning and enable/disable uploading accordingly.
 UPLOADING_ENABLED = args.upload
-if not check_write_permissions(BASE_DIR):
-    if UPLOADING_ENABLED is None:
-        st = ', uploading disabled'
-        UPLOADING_ENABLED = False
-    else:
-        st = ''
-    print(f'---- Warning: directory without write permissions{st}.')
 
-if UPLOADING_ENABLED:
-    print('-- Uploading allowed.')
+def check_upload_enabled():
+    global UPLOADING_ENABLED #, BASE_DIR
+    if not check_write_permissions(BASE_DIR):
+        if UPLOADING_ENABLED is None:
+            st = ', uploading disabled'
+            UPLOADING_ENABLED = False
+        else:
+            st = ''
+        print(f'---- Warning: directory without write permissions{st}.')
+
+    if UPLOADING_ENABLED:
+        print('-- Uploading allowed.')
+
 
 FILENAME_MAX_LENGTH = os.environ.get('FLASK_FILENAME_MAX_LENGTH', 40)
 MIMETYPE_RECOGNITION = os.environ.get('FLASK_MIMETYPE_RECOGNITION', True)
@@ -313,6 +321,7 @@ def get_sizes(abs_path: str, files: list[str]) -> Iterator[str]:
 @app.route('/<path:req_path>')
 def dir_listing(req_path: str):
     "List files in directory for HTTP GET request."
+    global UPLOADING_ENABLED
     # Joining the base and the requested path
     abs_path = os.path.join(BASE_DIR, os.path.normpath(req_path))
 
@@ -379,13 +388,21 @@ def dir_listing(req_path: str):
                    last_modified=next(get_last_modified(abs_path, ('..',)))
                    )
              ] + files
+    env = Environment(autoescape=True)
+    # env.filters["path_join"] = posixpath.join
+    env.filters["path_join"] = os.path.join
 
-    return render_template('files.html', files=files, uploading=UPLOADING_ENABLED)
+    html = env.from_string(TEMPLATE_FILE_CONTENT).render(files=files,
+                                                         uploading1=UPLOADING_ENABLED,
+                                                         request=request)
+    print(UPLOADING_ENABLED)
+    return html
 
 
 @app.route('/upload', methods=['POST'])
 def upload_file():
     "Accept file for uploading from HTTP form."
+    global UPLOADING_ENABLED
     if UPLOADING_ENABLED is not True:
         return abort(Response('Uploading disabled.', 501))
     # secure save path for file, remove first "/" character
@@ -417,13 +434,32 @@ def upload_file():
     file.save(save_file)
     return redirect(request.form['location']) # 200
 
+
+import base64
+import io
+BLANK_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+)
+
+
+@app.route("/favicon.ico")
+def favicon():
+    global BLANK_PNG
+    return send_file(
+        io.BytesIO(BLANK_PNG),
+        mimetype="image/png",
+        max_age=86400,  # cache for 24 hours
+    )
+
 # {{{ - main
 
 
 def main():
     "Run Flask with arguments."
-    global args
+    global args, UPLOADING_ENABLED
     args = create_argument_parser().parse_args()
+    UPLOADING_ENABLED = args.upload
+    check_upload_enabled()
     port = int(args.port)
     host = str(args.host)
     if args.cert and args.key:
@@ -438,11 +474,11 @@ def main():
     #     app.logger.info(f'Warning: directory without write permissions "{BASE_DIR}"')
     #     # print(f'Warning: directory without write permissions "{BASE_DIR}"')
 
-    try:
-        app.run(host=host, port=port, debug=False, ssl_context=ssl_context)
-    finally:
-        tmp_directory.cleanup()
+
+    app.run(host=host, port=port, debug=False, ssl_context=ssl_context)
     return 0
 
 if __name__ == "__main__":
     main()
+else:
+    check_upload_enabled()
