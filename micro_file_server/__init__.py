@@ -1,3 +1,3 @@
 """Flask indexer and micro file server without dependencies."""
 
-__version__ = "0.1.4"
+__version__ = "0.2"
