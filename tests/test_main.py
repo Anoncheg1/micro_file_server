@@ -24,7 +24,7 @@ def test_template_renders_upload_form(monkeypatch):
 
     assert response.status_code == 200
     assert b"Upload New File" in response.data
-    assert b'<form action="/upload" method=post enctype=multipart/form-data>' in response.data
+    assert b'<form action="/upload" method="post" enctype="multipart/form-data">' in response.data
 
 
 def test_template_renders_disabled_message(monkeypatch):
