@@ -1,4 +1,5 @@
 ![badge](https://github.com/Anoncheg1/micro_file_server/actions/workflows/python-publish.yml/badge.svg?event=release)
+![build](https://github.com/Anoncheg1/micro_file_server/workflows/Tests/badge.svg)
 
 # Table of Contents
 
