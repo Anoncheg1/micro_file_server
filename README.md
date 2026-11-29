@@ -61,11 +61,11 @@ or
     python -m micro_file_server --host 0.0.0.0 --port 8080
 or
 
-    python micro_file_server/__main__.py
+    python micro_file_server/__main__.py --port 8081
 
 or
-    export FLASK_RUN_HOST=0.0.0.0 FLASK_RUN_PORT=8080
-    export FLASK_BASE_DIR='/home/user'
+    export FLASK_RUN_HOST=0.0.0.0 FLASK_RUN_PORT=8082
+    export FLASK_BASE_DIR='/tmp'
     python -m micro_file_server
 
 
@@ -76,6 +76,7 @@ Built-in development web server is secure enough, but you may install production
 
 or for HTTPS:
 
+    export FLASK_UPLOADING_ENABLED=True
     gunicorn micro_file_server.__main__:app --bind 0.0.0.0:8080 --certfile=.cert/cert.pem --keyfile=.cert/key.pem
 
 <a id="orgb47cec6"></a>
@@ -91,6 +92,20 @@ or for HTTPS:
     export FLASK_ALLOW_REWRITE=True
 
 <a id="orgb47cec7"></a>
+
+# Create self signied TLS
+
+```bash
+mkdir -p .cert
+SANS="IP:127.0.0.1,IP:192.168.1.101"
+SANS=$(ip -color=never -o -4 addr show | awk '{print $4}' | cut -d/ -f1 | sed 's/^/IP:/' | paste -sd,)
+openssl req -x509 -newkey rsa:4096 -sha256 -nodes \
+  -keyout .cert/key.pem \
+  -out .cert/cert.pem \
+  -days 365 \
+  -subj "/CN=localhost" \
+  -addext "subjectAltName=$SANS"
+```
 
 # Screenshot
 

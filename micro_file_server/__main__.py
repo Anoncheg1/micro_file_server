@@ -1,4 +1,6 @@
 """Module providing a main file of micro_file_server package."""
+
+from __future__ import annotations
 # {{{ - header
 # This is http server that allow to download and upload files.
 # Copyright (c) 2024 Anoncheg1
@@ -128,23 +130,32 @@ app.jinja_env.filters['path_join'] = os.path.join
 BASE_DIR = os.environ.get('FLASK_BASE_DIR', os.getcwd())  # current directory by default
 print("---- BASE_DIR:", BASE_DIR)
 
-# - Parsing CLI arguments here for UPLOADING_ENABLED variable only
-parser = argparse.ArgumentParser()
-parser.add_argument("-p", "--port", action="store", default="8080",
-                    help="Port number.")
-parser.add_argument("--host", action="store", default="0.0.0.0",
-                    help="IP address of the internet interface.")
-parser.add_argument("--cert", action="store", default=None,
-                    help="\"adhoc\" for dynamic TLS or path to file, for ex: .cert/cert.pem")
-parser.add_argument("--key", action="store", default=None,
-                    help="Private key, for ex: .cert/key.pem")
-parser.add_argument("-u", "--upload", action='store_true', default=None,
-                    help='Enable uploading.')
-args = parser.parse_args()
+def create_argument_parser():
+    """Create the parser shared by direct and programmatic startup."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-p", "--port", action="store",
+                        default=os.environ.get("FLASK_RUN_PORT", "8080"),
+                        help="Port number (default: FLASK_RUN_PORT or 8080).")
+    parser.add_argument("--host", action="store",
+                        default=os.environ.get("FLASK_RUN_HOST", "0.0.0.0"),
+                        help="IP address (default: FLASK_RUN_HOST or 0.0.0.0).")
+    parser.add_argument("--cert", action="store", default=None,
+                        help="\"adhoc\" for dynamic TLS or path to file, for ex: .cert/cert.pem")
+    parser.add_argument("--key", action="store", default=None,
+                        help="Private key, for ex: .cert/key.pem")
+    parser.add_argument("-u", "--upload", action='store_true',
+                        default=os.environ.get('FLASK_UPLOADING_ENABLED', False),
+                        help='Enable uploading.')
+    return parser
+
+
+# Import-safe defaults. Direct execution replaces this via main(); Gunicorn also
+# gets these defaults and takes TLS/bind settings from its own command line.
+args = create_argument_parser().parse_args([])
 
 
 # - check permission, print warning and enable/disable uploading accordingly.
-UPLOADING_ENABLED = os.environ.get('FLASK_UPLOADING_ENABLED', args.upload)
+UPLOADING_ENABLED = args.upload
 if not check_write_permissions(BASE_DIR):
     if UPLOADING_ENABLED is None:
         st = ', uploading disabled'
@@ -411,6 +422,8 @@ def upload_file():
 
 def main():
     "Run Flask with arguments."
+    global args
+    args = create_argument_parser().parse_args()
     port = int(args.port)
     host = str(args.host)
     if args.cert and args.key:
@@ -425,8 +438,10 @@ def main():
     #     app.logger.info(f'Warning: directory without write permissions "{BASE_DIR}"')
     #     # print(f'Warning: directory without write permissions "{BASE_DIR}"')
 
-    app.run(host=host, port=port, debug=False, ssl_context=ssl_context)
-    tmp_directory.cleanup()  # remove template directory with files.html
+    try:
+        app.run(host=host, port=port, debug=False, ssl_context=ssl_context)
+    finally:
+        tmp_directory.cleanup()
     return 0
 
 if __name__ == "__main__":
