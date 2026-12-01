@@ -1,4 +1,4 @@
-![build](https://github.com/Anoncheg1/micro_file_server/workflows/Tests/badge.svg)
+![build](https://github.com/Anoncheg1/micro_file_server/workflows/release-linux-packages/badge.svg)
 ![build](https://github.com/Anoncheg1/micro_file_server/workflows/Tests/badge.svg)
 
 # Table of Contents
@@ -29,17 +29,18 @@ Gunicorn is supported.
 
 Allow to transfer files between systems easily and safely.
 
--   ftp-like design
--   ability to upload file
--   protection from folder escaping and injecting
--   size calculation
--   flexible configuration with enironmental variables
+-   ftp-like design.
+-   ability to upload file and hide hidden files
+-   protection from folder escaping and injecting.
+-   size calculation.
+-   flexible configuration with enironmental variables.
 -   optional basic file type recognition: text, image, audio, video
 -   easy viewing text files by mime type faking.
 -   hiding files and directories that starts with '.' dot character.
 -   HTTPS/TLS/SSL supported with cert and key files or with dynamic "adhoc" key.
--   all in a single file: .py or .exe.
-
+-   all in a single `micro_file_server/__main__.py` file.
+-   run as production ready ginicorn or a simple python HTTP server.
+-   Support for NixOS, Guix, Debian, Ubuntu and Gentoo.
 
 <a id="org58f5941"></a>
 
