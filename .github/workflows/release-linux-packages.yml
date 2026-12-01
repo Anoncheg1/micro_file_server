@@ -1,4 +1,4 @@
-name: Release Debian, Ubuntu and NixOS packages
+name: Release Debian, Ubuntu, NixOS and Guix packages
 
 on:
   release:
@@ -65,10 +65,10 @@ jobs:
           path: dist/*.deb*
 
   nixos-proxmox-lxc:
-    name: Build NixOS Proxmox LXC template
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@main
@@ -80,46 +80,75 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          if ! nix run github:nix-community/nixos-generators --extra-experimental-features 'nix-command flakes' -- -f proxmox-lxc --flake ./packaging/nix#my-template 2>&1 | tee /tmp/nixos-generator.log; then
-            echo 'NixOS Proxmox LXC generator failed' >&2
-            exit 1
-          fi
 
-          # nixos-generators prints a result directory or a file directly. Search
-          # both so the collection works across nix and nixos-generators versions.
-          find /nix/store -maxdepth 3 -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c -exec cp -n {} dist/ \;
+          nix run github:nix-community/nixos-generators \
+            --extra-experimental-features 'nix-command flakes' \
+            -- -f proxmox-lxc \
+            --flake ./packaging/nix#my-template \
+            --out-link ./result
 
-          # Prefer the exact path printed by the generator, if it is a file.
-          output=$(grep -oE '/nix/store/[A-Za-z0-9][A-Za-z0-9_-]*-[^[:space:]\r\n]*' /tmp/nixos-generator.log | tail -n1 || true)
-          if [ -n "$output" ] && [ -f "$output" ]; then
-            cp -n "$output" dist/
-          elif [ -n "$output" ] && [ -d "$output" ]; then
-            find "$output" -maxdepth 5 -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c -exec cp -n {} dist/ \;
-          fi
-          find dist -maxdepth 1 -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c | grep -q . || {
-            echo 'NixOS Proxmox LXC generation produced no artifact' >&2
-            cat /tmp/nixos-generator.log >&2
-            exit 1
-          }
+          find -L ./result -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c -exec cp -L {} dist/ \;
+
+          test -n "$(ls -A dist)"
           ls -lh dist
 
       - name: Hash NixOS artifacts
         run: |
+          set -euo pipefail
           cd dist
-          find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
 
       - name: Upload artifacts to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
+
+      - name: Upload workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: micro-file-server-nixos-proxmox-lxc
+          path: dist/
+
+  guix-package:
+    name: Build Guix package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build relocatable Guix package archive
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          docker run --rm \
+            -e GUIX_BUILD_OPTIONS='--cores=2 --max-jobs=2' \
+            -v "$PWD:/workspace" \
+            -w /workspace \
+            guix/guix:latest \
+            bash -lc '
+              set -e
+              guix build -L packaging/guix micro-file-server
+              pack=$(guix pack -L packaging/guix -RR -S /bin=bin -m packaging/guix/manifest.scm -f tarxz)
+              test -n "$pack"
+              test -f "$pack"
+              cp -n "$pack" /workspace/dist/micro-file-server-0.3-guix.tar.xz
+            '
+          sha256sum dist/micro-file-server-0.3-guix.tar.xz > dist/micro-file-server-0.3-guix.tar.xz.sha256
+
+      - name: Upload Guix artifacts to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "${{ github.event.release.tag_name }}" ]; then
-            gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
+            gh release upload "${{ github.event.release.tag_name }}" dist/micro-file-server-0.3-guix.tar.xz dist/micro-file-server-0.3-guix.tar.xz.sha256 --clobber
           else
-            echo "Generated Proxmox LXC artifacts are available in the workflow artifact"
+            echo "Generated Guix package is available in the workflow artifact"
           fi
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: micro-file-server-nixos-proxmox-lxc
+          name: micro-file-server-guix
           path: dist/
