@@ -452,6 +452,7 @@ def upload_file():
     file.save(save_file)
     return redirect(request.form['location']) # 200
 
+# {{{ - favicon (may be removed)
 
 import base64
 import io
@@ -471,7 +472,6 @@ def favicon():
 
 # {{{ - main
 
-
 def main():
     "Run Flask with arguments."
     global args, UPLOADING_ENABLED
@@ -487,11 +487,6 @@ def main():
         print(" * New TLS certificate generating.")
     else:
         ssl_context = None
-
-    # if not check_write_permissions(BASE_DIR):
-    #     app.logger.info(f'Warning: directory without write permissions "{BASE_DIR}"')
-    #     # print(f'Warning: directory without write permissions "{BASE_DIR}"')
-
 
     app.run(host=host, port=port, debug=False, ssl_context=ssl_context)
     return 0
