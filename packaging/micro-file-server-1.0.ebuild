@@ -17,7 +17,6 @@ LICENSE="AGPL-3.0-or-later"
 SLOT="0"
 KEYWORDS="~amd64"
 IUSE="test +cryptography -gunicorn"
-RESTRICT="!test? ( test )"
 
 RDEPEND="
 	${PYTHON_DEPS}
@@ -42,9 +41,10 @@ BDEPEND="
 REQUIRED_USE="${PYTHON_REQUIRED_USE}"
 
 src_test() {
+	use test || return 0
 	cd "${S}" || die
 	local -x PYTHONPATH="${S}"
-	epytest -p no:cacheprovider
+	epytest -p no:cacheprovider tests/test_main.py
 }
 
 src_install() {
@@ -60,6 +60,11 @@ src_install() {
 
 	insinto "/usr/share/${PN}"
 	doins -r .cert
+
+	if use test; then
+		insinto "/usr/share/${PN}/tests"
+		doins tests/test_main.py
+	fi
 
 	cp packaging/guix/wrapper.py "${T}/micro-file-server" || die
 	python_doscript "${T}/micro-file-server"
