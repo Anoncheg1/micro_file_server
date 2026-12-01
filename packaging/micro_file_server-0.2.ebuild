@@ -8,7 +8,7 @@ inherit python-single-r1
 
 DESCRIPTION="Micro file server"
 HOMEPAGE="https://github.com/Anoncheg1/micro_file_server"
-MFS_VERSION="0.2"
+MFS_VERSION="0.3"
 SRC_URI="https://github.com/Anoncheg1/micro_file_server/archive/refs/tags/v${MFS_VERSION}.tar.gz -> ${PN}-${MFS_VERSION}.tar.gz"
 
 LICENSE="AGPL-3.0-or-later"
