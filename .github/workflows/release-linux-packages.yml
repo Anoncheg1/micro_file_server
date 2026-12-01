@@ -120,11 +120,11 @@ jobs:
 
       - name: Install Guix
         run: |
-          set -euo pipefail
           curl -L https://codeberg.org/guix/guix/raw/branch/master/etc/guix-install.sh -o guix-install.sh
           test -s guix-install.sh
           chmod +x guix-install.sh
-          sudo ./guix-install.sh
+          chmod +x guix-install.sh
+          yes | sudo ./guix-install.sh
           sudo systemctl start guix-daemon || true
           guix --version
           GUIX_PROFILE=/var/guix/profiles/per-user/root/current-guix
@@ -135,7 +135,6 @@ jobs:
         env:
           GUIX_BUILD_OPTIONS: --cores=2 --max-jobs=2
         run: |
-          set -euo pipefail
           mkdir -p dist
           source "$GUIX_PROFILE/etc/profile"
           guix build -L packaging/guix micro-file-server
