@@ -14,11 +14,13 @@
 
 # Description
 
-Create Web server from current directory.
+Serve current dir over HTTP/HTTPS (up/download). Run only in an isolated, unprivileged dir—no secrets/creds; network-exposed.
 
 HTTP and HTTPS server that allow to download and upload files.
 
 Micro autoindex and file hosting server with one Flask framework dependence in single file.
+
+Gunicorn is supported.
 
 <a id="org58f5941"></a>
 
@@ -64,6 +66,10 @@ or
 
     python micro_file_server/__main__.py --port 8081
 
+To disable uploads:
+
+    python -m micro_file_server --noupload
+
 or
     export FLASK_RUN_HOST=0.0.0.0 FLASK_RUN_PORT=8082
     export FLASK_BASE_DIR='/tmp'
@@ -88,7 +94,7 @@ or for HTTPS:
     export FLASK_MIMETYPE_RECOGNITION=True
     export FLASK_SMALL_TEXT_DO_NOT_DOWNLOAD=True
     export FLASK_SMALL_TEXT_ENCODING="utf-8"
-    export FLASK_FLASK_UPLOADING_ENABLED=True
+    export FLASK_UPLOADING_ENABLED=True
     export FLASK_HIDE_HIDDEN=True
     export FLASK_ALLOW_REWRITE=True
 

@@ -147,9 +147,11 @@ def create_argument_parser():
                         help="\"adhoc\" for dynamic TLS or path to file, for ex: .cert/cert.pem")
     parser.add_argument("--key", action="store", default=None,
                         help="Private key, for ex: .cert/key.pem")
-    parser.add_argument("-u", "--upload", action='store_true',
-                        default=os.getenv("FLASK_UPLOADING_ENABLED", "").lower() in {"1", "true", "yes", "on"},
-                        help='Enable uploading.')
+    env_uploading = os.getenv("FLASK_UPLOADING_ENABLED")
+    uploading_enabled = env_uploading is None or env_uploading.lower() not in {"0", "false", "no", "off"}
+    parser.add_argument("--noupload", "--nouploading", dest="nouploading", action='store_true',
+                        default=not uploading_enabled,
+                        help='Disable uploading.')
     return parser
 
 
@@ -159,7 +161,7 @@ args = create_argument_parser().parse_args([])
 
 
 # - check permission, print warning and enable/disable uploading accordingly.
-UPLOADING_ENABLED = args.upload
+UPLOADING_ENABLED = not args.nouploading
 
 def check_upload_enabled():
     global UPLOADING_ENABLED #, BASE_DIR
@@ -179,7 +181,7 @@ FILENAME_MAX_LENGTH = os.environ.get('FLASK_FILENAME_MAX_LENGTH', 40)
 MIMETYPE_RECOGNITION = os.environ.get('FLASK_MIMETYPE_RECOGNITION', True)
 SMALL_TEXT_DO_NOT_DOWNLOAD = os.environ.get('FLASK_SMALL_TEXT_DO_NOT_DOWNLOAD', True)
 SMALL_TEXT_ENCODING = os.environ.get('FLASK_SMALL_TEXT_ENCODING', 'utf-8')
-HIDE_HIDDEN = os.environ.get('FLASK_HIDE_HIDDEN', True)
+HIDE_HIDDEN = os.environ.get('FLASK_HIDE_HIDDEN', False)
 ALLOW_REWRITE = os.environ.get('FLASK_ALLOW_REWRITE', True)
 SUPPRESS_400 = os.environ.get('FLASK_SUPPRESS_400', True)
 
@@ -405,9 +407,12 @@ def upload_file():
     global UPLOADING_ENABLED
     if UPLOADING_ENABLED is not True:
         return abort(Response('Uploading disabled.', 501))
-    # secure save path for file, remove first "/" character
-    save_path = os.path.normpath(request.form['location'][1:]).replace('../', '/')
-    save_path = os.path.normpath(os.path.join(BASE_DIR, save_path)).replace('../', '/')
+    # Keep the upload destination confined to BASE_DIR.
+    location = request.form['location'].lstrip('/')
+    save_path = os.path.realpath(os.path.join(BASE_DIR, location))
+    base_path = os.path.realpath(BASE_DIR)
+    if os.path.commonpath((base_path, save_path)) != base_path:
+        return abort(Response('Wrong save path.', 400))
 
     if HIDE_HIDDEN and os.path.basename(save_path).startswith("."):
         return abort(Response('Hidden directories are disabled.', 400))
@@ -458,7 +463,7 @@ def main():
     "Run Flask with arguments."
     global args, UPLOADING_ENABLED
     args = create_argument_parser().parse_args()
-    UPLOADING_ENABLED = args.upload
+    UPLOADING_ENABLED = not args.nouploading
     check_upload_enabled()
     port = int(args.port)
     host = str(args.host)

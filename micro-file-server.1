@@ -1,0 +1,46 @@
+.TH MICRO-FILE-SERVER 1 "December 2026" "0.2" "User Commands"
+.SH NAME
+micro-file-server \- create a simple HTTP file server
+.SH SYNOPSIS
+.B micro-file-server
+.RI [ options ]
+.SH DESCRIPTION
+.B micro-file-server
+serves files from the current directory over HTTP or HTTPS. The same directory is used for downloads and uploads. Do not run it in a directory containing system-sensitive files or credentials; use a dedicated, unprivileged directory, as its contents may be accessible to network users.
+.SH OPTIONS
+.TP
+.BR \-p , \-\-port " " \fIPORT\fR
+Listen on PORT (default: 8080).
+.TP
+.BR \-\-host " " \fIHOST\fR
+Listen on HOST (default: 0.0.0.0).
+.TP
+.BI \-\-cert " FILE"
+Use FILE as the TLS certificate.
+.TP
+.BI \-\-key " FILE"
+Use FILE as the TLS private key.
+.TP
+.BR \-\-noupload
+Disable file uploads.
+.TP
+.BR \-h , \-\-help
+Show help and exit.
+.SH EXAMPLES
+.B micro-file-server \-\-port 8081
+.PP
+.B micro-file-server \-\-cert=.cert/cert.pem \-\-key=.cert/key.pem
+.SH DONATIONS
+BTC: 1CcDWSQ2vgqv5LxZuWaHGW52B9fkT5io25
+.PP
+USDT (Tether TRX-TRON): TVoXfYMkVYLnQZV3mGZ6GvmumuBfGsZzsN
+.PP
+TON (Telegram): UQC8rjJFCHQkfdp7KmCkTZCb5dGzLFYe2TzsiZpfsnyTFt9D
+.PP
+QR links:
+.PP
+https://raw.githubusercontent.com/Anoncheg1/public-share/refs/heads/main/BTC-1CcDWSQ2vgqv5LxZuWaHGW52B9fkT5io25.png
+.PP
+https://raw.githubusercontent.com/Anoncheg1/public-share/refs/heads/main/USDT-TVoXfYMkVYLnQZV3mGZ6GvmumuBfGsZzsN.png
+.SH AUTHOR
+Anoncheg1
