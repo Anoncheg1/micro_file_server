@@ -10,12 +10,13 @@
 5.  [Usage](#org0fa2131)
 6.  [Default settings](#orgb47cec6)
 7.  [Screenshot](#orgb47cec7)
-8.  [Check hash](#orgb47cec5)
+8.  [Note](#orgb47cec5)
+9.  [Donate](#donate)
 
 
 # Description
 
-Serve current dir over HTTP/HTTPS (up/download). Run only in an isolated, unprivileged dir—no secrets/creds; network-exposed.
+Serve current dir over HTTP/HTTPS (up/download). Allow simple and customizable HTTP/HTTPS file sharing between systems.
 
 HTTP and HTTPS server that allow to download and upload files.
 
@@ -167,15 +168,15 @@ openssl req -x509 -newkey rsa:4096 -sha256 -nodes \
 
 <a id="orgb47cec5"></a>
 
-# Check hash
+# Note
 
-MS Windows: ``` certutil -hashfile "micro-file-server.exe" SHA512 ```
+Current dirrectory become network-exposed, run only in an isolated, unprivileged dir, without no secrets/creds.
 
-at Ubuntu: ``` sha512sum micro-file-server ```
+<a id="donate"></a>
 
-at MacOS: ```shasum -a 512 micro-file-server-macos ```
+## Donate
 
-## You may sponsor the author directly with cryptocurrencies
+You may sponsor the author directly with cryptocurrencies
 
 - BTC (Bitcoin) address: 1CcDWSQ2vgqv5LxZuWaHGW52B9fkT5io25
 
@@ -188,4 +189,5 @@ at MacOS: ```shasum -a 512 micro-file-server-macos ```
 - TON (Telegram) address: UQC8rjJFCHQkfdp7KmCkTZCb5dGzLFYe2TzsiZpfsnyTFt9D
 
 # Keywords
+
 Filesharing, fileserver, httpserver, microhttp, simplehttp.
