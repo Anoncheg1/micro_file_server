@@ -5,6 +5,7 @@
 
 1.  [Description](#orgd1e733e)
 2.  [Features:](#org58f5941)
+2.  [Features:](#org58f5941)
 3.  [Dependencies](#orgb5d14b0)
 4.  [Usage](#org0fa2131)
 5.  [Default settings](#orgb47cec6)
@@ -21,6 +22,7 @@ HTTP and HTTPS server that allow to download and upload files.
 Micro autoindex and file hosting server with one Flask framework dependence in single file.
 
 Gunicorn is supported.
+
 
 <a id="org58f5941"></a>
 
@@ -40,7 +42,21 @@ Allow to transfer files between systems easily and safely.
 -   all in a single file: .py or .exe.
 
 
-<a id="org58f5941"></a>
+<a id="org58f5940"></a>
+
+# Installation
+
+```bash
+BASE="https://github.com/Anoncheg1/micro_file_server/releases/download/v0.6"
+
+# Debian / Ubuntu (amd64)
+wget "$BASE/micro-file-server_0.6_amd64.deb" "$BASE/micro-file-server_0.6_amd64.deb.sha256"
+sha256sum -c micro-file-server_0.6_amd64.deb.sha256
+sudo apt install ./micro-file-server_0.6_amd64.deb
+micro-file-server --help
+```
+
+<a id="orgb5d14b0"></a>
 
 # Dependencies
 
