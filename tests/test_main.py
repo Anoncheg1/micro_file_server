@@ -26,8 +26,8 @@ def test_main():
         r: Response = client.get('/')
         assert r.status_code == 200
 
-        # r = client.get('/../')
-        # assert r.status_code == 400
+        r = client.get('/../')
+        assert r.status_code == 400
 
 
 def test_nouploading_parser_disables_uploading(monkeypatch):
@@ -87,6 +87,90 @@ def test_upload_saves_to_correct_directory(monkeypatch, tmp_path):
     assert response.status_code == 302
     assert response.headers["Location"] == "/uploads"
     assert uploaded_file.read_bytes() == b"uploaded"
+
+
+def test_dot_names_are_visible_by_default(monkeypatch, tmp_path):
+    (tmp_path / ".secret.txt").write_text("hidden")
+    (tmp_path / ".private").mkdir()
+    (tmp_path / "visible.txt").write_text("visible")
+
+    monkeypatch.setattr(mfs, "BASE_DIR", str(tmp_path))
+    monkeypatch.setattr(mfs, "HIDE_HIDDEN", False)
+
+    app.testing = True
+    with app.test_client() as client:
+        response = client.get('/')
+
+    assert response.status_code == 200
+    assert b".secret.txt" in response.data
+    assert b".private" in response.data
+    assert b"visible.txt" in response.data
+
+
+def test_dot_names_are_hidden_when_configured(monkeypatch, tmp_path):
+    (tmp_path / ".secret.txt").write_text("hidden")
+    monkeypatch.setattr(mfs, "BASE_DIR", str(tmp_path))
+    monkeypatch.setattr(mfs, "HIDE_HIDDEN", True)
+
+    app.testing = True
+    with app.test_client() as client:
+        response = client.get('/')
+
+    assert response.status_code == 200
+    assert b".secret.txt" not in response.data
+
+
+def test_allow_rewrite_controls_existing_upload(monkeypatch, tmp_path):
+    existing = tmp_path / "existing.txt"
+    existing.write_text("old")
+    monkeypatch.setattr(mfs, "UPLOADING_ENABLED", True)
+    monkeypatch.setattr(mfs, "BASE_DIR", str(tmp_path))
+    monkeypatch.setattr(mfs, "ALLOW_REWRITE", False)
+
+    app.testing = True
+    with app.test_client() as client:
+        response = upload_via_http(client, filename="existing.txt", content=b"new")
+
+    assert response.status_code == 400
+    assert b"File already exist" in response.data
+    assert existing.read_text() == "old"
+
+
+def test_environment_default_and_boolean_values(monkeypatch):
+    monkeypatch.delenv("FLASK_HIDE_HIDDEN", raising=False)
+    monkeypatch.delenv("FLASK_ALLOW_REWRITE", raising=False)
+    assert mfs.env_bool("FLASK_HIDE_HIDDEN", False) is False
+    assert mfs.env_bool("FLASK_ALLOW_REWRITE", True) is True
+
+    monkeypatch.setenv("FLASK_HIDE_HIDDEN", "true")
+    monkeypatch.setenv("FLASK_ALLOW_REWRITE", "false")
+    assert mfs.env_bool("FLASK_HIDE_HIDDEN", False) is True
+    assert mfs.env_bool("FLASK_ALLOW_REWRITE", True) is False
+
+
+def test_dot_names_can_be_uploaded_and_listed(monkeypatch, tmp_path):
+    private_dir = tmp_path / ".private"
+    private_dir.mkdir()
+    monkeypatch.setattr(mfs, "UPLOADING_ENABLED", True)
+    monkeypatch.setattr(mfs, "BASE_DIR", str(tmp_path))
+    monkeypatch.setattr(mfs, "HIDE_HIDDEN", False)
+    monkeypatch.setattr(mfs, "ALLOW_REWRITE", True)
+
+    app.testing = True
+    with app.test_client() as client:
+        response = upload_via_http(
+            client,
+            location="/.private",
+            filename=".secret.txt",
+            content=b"dot file",
+        )
+        listing = client.get('/')
+        directory_listing = client.get('/.private')
+
+    assert response.status_code == 302
+    assert (private_dir / ".secret.txt").read_bytes() == b"dot file"
+    assert b".private" in listing.data
+    assert b".secret.txt" in directory_listing.data
 
 
 def test_template_renders_disabled_message(monkeypatch):

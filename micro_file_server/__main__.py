@@ -177,13 +177,20 @@ def check_upload_enabled():
         print('-- Uploading allowed.')
 
 
+def env_bool(name: str, default: bool) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.lower() not in {"0", "false", "no", "off"}
+
+
 FILENAME_MAX_LENGTH = os.environ.get('FLASK_FILENAME_MAX_LENGTH', 40)
-MIMETYPE_RECOGNITION = os.environ.get('FLASK_MIMETYPE_RECOGNITION', True)
-SMALL_TEXT_DO_NOT_DOWNLOAD = os.environ.get('FLASK_SMALL_TEXT_DO_NOT_DOWNLOAD', True)
+MIMETYPE_RECOGNITION = env_bool('FLASK_MIMETYPE_RECOGNITION', True)
+SMALL_TEXT_DO_NOT_DOWNLOAD = env_bool('FLASK_SMALL_TEXT_DO_NOT_DOWNLOAD', True)
 SMALL_TEXT_ENCODING = os.environ.get('FLASK_SMALL_TEXT_ENCODING', 'utf-8')
-HIDE_HIDDEN = os.environ.get('FLASK_HIDE_HIDDEN', False)
-ALLOW_REWRITE = os.environ.get('FLASK_ALLOW_REWRITE', True)
-SUPPRESS_400 = os.environ.get('FLASK_SUPPRESS_400', True)
+HIDE_HIDDEN = env_bool('FLASK_HIDE_HIDDEN', False)
+ALLOW_REWRITE = env_bool('FLASK_ALLOW_REWRITE', True)
+SUPPRESS_400 = env_bool('FLASK_SUPPRESS_400', True)
 
 IMAGE_UNICODE_FOLDER = b'\xF0\x9F\x93\x81'.decode('utf8')  # U+1F4C1
 IMAGE_UNICODE_FOLDER_OPEN = b'\xF0\x9F\x93\x82'.decode('utf8')  # U+1F4C2
@@ -325,7 +332,10 @@ def dir_listing(req_path: str):
     "List files in directory for HTTP GET request."
     global UPLOADING_ENABLED
     # Joining the base and the requested path
-    abs_path = os.path.join(BASE_DIR, os.path.normpath(req_path))
+    abs_path = os.path.realpath(os.path.join(BASE_DIR, os.path.normpath(req_path)))
+    base_path = os.path.realpath(BASE_DIR)
+    if os.path.commonpath((base_path, abs_path)) != base_path:
+        return abort(Response('Folder traversal is disabled.', 400))
 
     if os.path.islink(abs_path):
         return abort(Response('Links downloading and navigation '
@@ -431,6 +441,9 @@ def upload_file():
 
     # prepare filename to save file
     filename = secure_filename(file.filename)
+    # Required, because werkzeug.utils.secure_filename remove leading dot.
+    if file.filename.startswith('.') and not file.filename.startswith('..'):
+        filename = '.' + filename
     save_file = os.path.join(save_path, filename)
     # check if file exist
     if not ALLOW_REWRITE and os.path.exists(save_file):

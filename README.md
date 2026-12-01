@@ -95,7 +95,7 @@ or for HTTPS:
     export FLASK_SMALL_TEXT_DO_NOT_DOWNLOAD=True
     export FLASK_SMALL_TEXT_ENCODING="utf-8"
     export FLASK_UPLOADING_ENABLED=True
-    export FLASK_HIDE_HIDDEN=True
+    export FLASK_HIDE_HIDDEN=False
     export FLASK_ALLOW_REWRITE=True
 
 <a id="orgb47cec7"></a>
