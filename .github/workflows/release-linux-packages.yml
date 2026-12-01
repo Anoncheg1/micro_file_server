@@ -1,0 +1,105 @@
+name: Release Debian, Ubuntu and NixOS packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deb-package:
+    name: Build Debian and Ubuntu package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare Debian package tree
+        run: |
+          rm -rf packaging/deb/usr packaging/deb/lib packaging/deb/var
+          mkdir -p \
+            packaging/deb/usr/bin \
+            packaging/deb/usr/lib/micro-file-server \
+            packaging/deb/usr/share/man/man1 \
+            packaging/deb/usr/share/micro-file-server/.cert \
+            packaging/deb/var/lib/micro-file-server \
+            dist
+
+          install -m 0755 /dev/stdin packaging/deb/usr/bin/micro-file-server <<'EOF'
+          #!/usr/bin/python3
+          import sys
+          sys.path.insert(0, '/usr/lib/micro-file-server')
+          from micro_file_server.__main__ import main
+          sys.exit(main())
+          EOF
+
+          mkdir -p packaging/deb/usr/lib/micro-file-server/micro_file_server
+          cp micro_file_server/__init__.py micro_file_server/__main__.py packaging/deb/usr/lib/micro-file-server/micro_file_server/
+          install -m 0644 micro-file-server.1 packaging/deb/usr/share/man/man1/micro-file-server.1
+          gzip -9n -c micro-file-server.1 > packaging/deb/usr/share/man/man1/micro-file-server.1.gz
+          install -m 0644 .cert/cert.pem packaging/deb/usr/share/micro-file-server/.cert/cert.pem
+          install -m 0600 .cert/key.pem packaging/deb/usr/share/micro-file-server/.cert/key.pem
+          chmod 0755 packaging/deb/var/lib/micro-file-server
+
+      - name: Build .deb
+        run: |
+          dpkg-deb --build --root-owner-group packaging/deb dist/micro-file-server_0.2_amd64.deb
+          dpkg-deb --info dist/micro-file-server_0.2_amd64.deb
+          sha256sum dist/micro-file-server_0.2_amd64.deb > dist/micro-file-server_0.2_amd64.deb.sha256
+
+      - name: Upload package to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "${{ github.event.release.tag_name }}" ]; then
+            gh release upload "${{ github.event.release.tag_name }}" dist/micro-file-server_0.2_amd64.deb dist/micro-file-server_0.2_amd64.deb.sha256 --clobber
+          else
+            echo "Artifact: dist/micro-file-server_0.2_amd64.deb"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: micro-file-server-deb
+          path: dist/*.deb*
+
+  nixos-proxmox-lxc:
+    name: Build NixOS Proxmox LXC template
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Check Nix flake
+        run: nix --extra-experimental-features 'nix-command flakes' flake check ./packaging/nix
+
+      - name: Generate Proxmox LXC artifact
+        run: |
+          mkdir -p dist
+          nix run github:nix-community/nixos-generators --extra-experimental-features 'nix-command flakes' -- -f proxmox-lxc --flake ./packaging/nix#my-template
+          find . -maxdepth 2 -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -not -path './dist/*' -exec cp {} dist/ \;
+          ls -lh dist
+
+      - name: Hash NixOS artifacts
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Upload artifacts to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "${{ github.event.release.tag_name }}" ]; then
+            gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
+          else
+            echo "Generated Proxmox LXC artifacts are available in the workflow artifact"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: micro-file-server-nixos-proxmox-lxc
+          path: dist/

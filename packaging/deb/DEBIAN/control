@@ -1,0 +1,9 @@
+Package: micro-file-server
+Version: 0.2
+Section: net
+Priority: optional
+Architecture: amd64
+Depends: python3, python3-flask
+Maintainer: Anoncheg1 <noreply@example.com>
+Description: Simple HTTP file and upload server
+ Micro file server provides directory listing and file upload over HTTP or HTTPS.
