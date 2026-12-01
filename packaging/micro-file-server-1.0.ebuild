@@ -4,20 +4,20 @@
 EAPI=8
 
 PYTHON_COMPAT=( python3_{11..14} )
+
 inherit python-single-r1
 
 DESCRIPTION="Micro file server"
 HOMEPAGE="https://github.com/Anoncheg1/micro_file_server"
 MFS_VERSION="${PV}"
 SRC_URI="https://github.com/Anoncheg1/micro_file_server/archive/refs/tags/v${MFS_VERSION}.tar.gz -> ${PN}-${MFS_VERSION}.tar.gz"
-
 S="${WORKDIR}/micro_file_server-${MFS_VERSION}"
 
 LICENSE="AGPL-3.0-or-later"
 SLOT="0"
 KEYWORDS="~amd64"
-IUSE="+cryptography -gunicorn"
-
+IUSE="test +cryptography -gunicorn"
+RESTRICT="!test? ( test )"
 
 RDEPEND="
 	${PYTHON_DEPS}
@@ -30,9 +30,22 @@ RDEPEND="
 	')
 "
 DEPEND=""
-BDEPEND="${PYTHON_DEPS}"
+BDEPEND="
+	${PYTHON_DEPS}
+	test? (
+		$(python_gen_cond_dep '
+			dev-python/pytest[${PYTHON_USEDEP}]
+		')
+	)
+"
 
 REQUIRED_USE="${PYTHON_REQUIRED_USE}"
+
+src_test() {
+	cd "${S}" || die
+	local -x PYTHONPATH="${S}"
+	epytest -p no:cacheprovider
+}
 
 src_install() {
 	cd "${S}" || die
