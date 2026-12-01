@@ -148,7 +148,7 @@ jobs:
           mkdir -p dist
           source "$GUIX_PROFILE/etc/profile"
           guix build -L packaging/guix micro-file-server
-          pack=$(guix pack -L packaging/guix -RR -S /bin=bin -m packaging/guix/manifest.scm -f tarxz)
+          pack=$(guix pack -L packaging/guix -RR -S /bin=bin -m packaging/guix/manifest.scm -f tarball -C xz)
           test -n "$pack"
           test -f "$pack"
           cp -n "$pack" dist/micro-file-server-0.6-guix.tar.xz
