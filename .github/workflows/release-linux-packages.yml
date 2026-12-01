@@ -121,7 +121,7 @@ jobs:
       - name: Install Guix
         run: |
           set -euo pipefail
-          curl -L https://codeberg.org/guix/guix/raw/branch/master/etc/guix-install.sh -o /tmp/guix-install.sh
+          curl -L https://codeberg.org/guix/guix/raw/branch/master/etc/guix-install.sh -o guix-install.sh
           test -s guix-install.sh
           chmod +x guix-install.sh
           yes | sudo ./guix-install.sh
