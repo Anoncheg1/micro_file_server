@@ -91,7 +91,13 @@ printf '%s  %s\n' "$(awk '{print $1}' micro-file-server-1.0-guix.tar.xz.sha256)"
 mkdir -p micro-file-server-guix
 tar -xJf micro-file-server-1.0-guix.tar.xz -C micro-file-server-guix
 ./micro-file-server-guix/bin/micro-file-server --help
+
+# Gentoo
+eselect repository enable anonch
+emaint sync -r anonch
+FEATURES=test USE=gunicorn emerge --ask --verbose --tree app-misc/micro-file-server --autounmask=y
 ```
+
 <a id="org0fa2131"></a>
 
 # Usage
