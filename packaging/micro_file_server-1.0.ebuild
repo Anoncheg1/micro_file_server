@@ -8,7 +8,7 @@ inherit python-single-r1
 
 DESCRIPTION="Micro file server"
 HOMEPAGE="https://github.com/Anoncheg1/micro_file_server"
-MFS_VERSION="0.6"
+MFS_VERSION="1.0"
 SRC_URI="https://github.com/Anoncheg1/micro_file_server/archive/refs/tags/v${MFS_VERSION}.tar.gz -> ${PN}-${MFS_VERSION}.tar.gz"
 
 LICENSE="AGPL-3.0-or-later"
@@ -43,24 +43,8 @@ src_install() {
 	insinto /usr/share/${PN}
 	doins -r .cert
 
-	# Console wrapper.
-	cat > "${T}/micro-file-server" <<'EOF'
-#!/usr/bin/env python3
-import shutil
-import sys
-
-if shutil.which("gunicorn"):
-    from gunicorn.app.wsgiapp import WSGIApplication
-
-    app = WSGIApplication(
-        "micro_file_server.__main__:app",
-        sys.argv[1:],
-    )
-    sys.exit(app.run())
-else:
-    from micro_file_server.__main__ import main
-    sys.exit(main())
-EOF
+	# Console wrapper.  Keep packaging implementations aligned.
+	cp "${S}/packaging/guix/wrapper.py" "${T}/micro-file-server"
 	python_doscript "${T}/micro-file-server"
 	doman "${S}/micro-file-server.1"
 }

@@ -21,7 +21,7 @@
 (define-public micro-file-server
   (package
     (name "micro-file-server")
-    (version "0.6")
+    (version "1.0")
     (source
      (origin
        (method url-fetch)
