@@ -9,7 +9,7 @@
 name: "Release to exe, source and sourceforge"
 
 on:
-  # release:
+  merge:
   #   types: [published]
 
 # permissions:

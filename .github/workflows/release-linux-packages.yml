@@ -80,16 +80,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          nix run github:nix-community/nixos-generators --extra-experimental-features 'nix-command flakes' -- -f proxmox-lxc --flake ./packaging/nix#my-template > dist/generator.log
-          output=$(sed 's/^.*: //' dist/generator.log | grep '^/nix/store/' | tail -n1)
+          nix run github:nix-community/nixos-generators --extra-experimental-features 'nix-command flakes' -- -f proxmox-lxc --flake ./packaging/nix#my-template > /tmp/nixos-generator.log
+          output=$(grep -oE '/nix/store/[A-Za-z0-9]+-[^[:space:]:]+' /tmp/nixos-generator.log | tail -n1)
           if [ -n "$output" ] && [ -f "$output" ]; then
             cp "$output" dist/
-          elif [ -d "$output" ]; then
+          elif [ -n "$output" ] && [ -d "$output" ]; then
             find "$output" -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c -exec cp -n {} dist/ \;
+          else
+            find . -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -not -path './dist/*' -exec cp -n {} dist/ \;
           fi
           find dist -maxdepth 1 -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c | grep -q . || {
             echo 'NixOS Proxmox LXC generation produced no artifact' >&2
-            cat dist/generator.log >&2
+            cat /tmp/nixos-generator.log >&2
             exit 1
           }
           ls -lh dist
