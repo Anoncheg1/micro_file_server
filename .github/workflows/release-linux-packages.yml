@@ -116,39 +116,93 @@ jobs:
     name: Build Guix package
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GNU Guix
+        run: |
+          set -euo pipefail
+          cd /tmp
+          wget -q https://git.savannah.gnu.org/cgit/guix.git/plain/etc/guix-install.sh
+          chmod +x guix-install.sh
+          yes | sudo ./guix-install.sh
+          sudo systemctl start guix-daemon || true
+          guix --version
 
       - name: Build relocatable Guix package archive
         run: |
           set -euo pipefail
           mkdir -p dist
-          docker run --rm \
-            -e GUIX_BUILD_OPTIONS='--cores=2 --max-jobs=2' \
-            -v "$PWD:/workspace" \
-            -w /workspace \
-            guix/guix:latest \
-            bash -lc '
-              set -e
-              guix build -L packaging/guix micro-file-server
-              pack=$(guix pack -L packaging/guix -RR -S /bin=bin -m packaging/guix/manifest.scm -f tarxz)
-              test -n "$pack"
-              test -f "$pack"
-              cp -n "$pack" /workspace/dist/micro-file-server-0.4-guix.tar.xz
-            '
+
+          guix build --cores=2 --max-jobs=2 -L packaging/guix micro-file-server
+
+          pack="$(guix pack --cores=2 --max-jobs=2 -L packaging/guix -RR -S /bin=bin -m packaging/guix/manifest.scm -f tarxz)"
+          test -n "$pack"
+          test -s "$pack"
+
+          cp -f "$pack" dist/micro-file-server-0.4-guix.tar.xz
           sha256sum dist/micro-file-server-0.4-guix.tar.xz > dist/micro-file-server-0.4-guix.tar.xz.sha256
+          ls -lh dist/
 
       - name: Upload Guix artifacts to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" \
+            dist/micro-file-server-0.4-guix.tar.xz \
+            dist/micro-file-server-0.4-guix.tar.xz.sha256 \
+            --clobber
+
+      - name: Upload workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: micro-file-server-guix
+          path: dist/
+
+  macos-package:
+    name: Build macOS ${{ matrix.arch }} binary
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-13
+            arch: x86_64
+          - runner: macos-14
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build macOS binary
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r .github/requirements.txt pyinstaller
+          mkdir -p dist
+          pyinstaller --onefile --collect-all flask --name micro-file-server --icon .github/out.icns micro_file_server/__main__.py
+          mv dist/micro-file-server "dist/micro-file-server-0.4-macos-${{ matrix.arch }}"
+          shasum -a 256 "dist/micro-file-server-0.4-macos-${{ matrix.arch }}" > "dist/micro-file-server-0.4-macos-${{ matrix.arch }}.sha256"
+
+      - name: Upload macOS artifacts to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "${{ github.event.release.tag_name }}" ]; then
-            gh release upload "${{ github.event.release.tag_name }}" dist/micro-file-server-0.4-guix.tar.xz dist/micro-file-server-0.4-guix.tar.xz.sha256 --clobber
+            gh release upload "${{ github.event.release.tag_name }}" \
+              "dist/micro-file-server-0.4-macos-${{ matrix.arch }}" \
+              "dist/micro-file-server-0.4-macos-${{ matrix.arch }}.sha256" --clobber
           else
-            echo "Generated Guix package is available in the workflow artifact"
+            echo "Generated macOS ${{ matrix.arch }} binary is available in the workflow artifact"
           fi
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: micro-file-server-guix
+          name: micro-file-server-macos-${{ matrix.arch }}
           path: dist/
