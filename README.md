@@ -5,12 +5,12 @@
 
 1.  [Description](#orgd1e733e)
 2.  [Features:](#org58f5941)
-2.  [Features:](#org58f5941)
 3.  [Dependencies](#orgb5d14b0)
-4.  [Usage](#org0fa2131)
-5.  [Default settings](#orgb47cec6)
-6.  [Screenshot](#orgb47cec7)
-7.  [Check hash](#orgb47cec5)
+4.  [Installation](#installation)
+5.  [Usage](#org0fa2131)
+6.  [Default settings](#orgb47cec6)
+7.  [Screenshot](#orgb47cec7)
+8.  [Check hash](#orgb47cec5)
 
 
 # Description
@@ -22,7 +22,6 @@ HTTP and HTTPS server that allow to download and upload files.
 Micro autoindex and file hosting server with one Flask framework dependence in single file.
 
 Gunicorn is supported.
-
 
 <a id="org58f5941"></a>
 
@@ -42,21 +41,7 @@ Allow to transfer files between systems easily and safely.
 -   all in a single file: .py or .exe.
 
 
-<a id="org58f5940"></a>
-
-# Installation
-
-```bash
-BASE="https://github.com/Anoncheg1/micro_file_server/releases/download/v0.6"
-
-# Debian / Ubuntu (amd64)
-wget "$BASE/micro-file-server_0.6_amd64.deb" "$BASE/micro-file-server_0.6_amd64.deb.sha256"
-sha256sum -c micro-file-server_0.6_amd64.deb.sha256
-sudo apt install ./micro-file-server_0.6_amd64.deb
-micro-file-server --help
-```
-
-<a id="orgb5d14b0"></a>
+<a id="org58f5941"></a>
 
 # Dependencies
 
@@ -68,6 +53,34 @@ cryptography >= 41.0.4 ``` pip install cryptography ``` optionally required for 
 
 Lower version may work as well.
 
+<a id="installation"></a>
+
+# Installation
+
+```bash
+BASE="https://github.com/Anoncheg1/micro_file_server/releases/download/v0.6"
+
+# Debian / Ubuntu (amd64)
+wget "$BASE/micro-file-server_0.6_amd64.deb" "$BASE/micro-file-server_0.6_amd64.deb.sha256"
+printf '%s  %s\n' "$(awk '{print $1}' micro-file-server_0.6_amd64.deb.sha256)" micro-file-server_0.6_amd64.deb | sha256sum -c -
+sudo apt install ./micro-file-server_0.6_amd64.deb
+micro-file-server --help
+
+# NixOS / Nix
+nix --extra-experimental-features 'nix-command flakes' profile install github:Anoncheg1/micro_file_server/v0.6#micro-file-server
+micro-file-server --help
+
+# NixOS Proxmox LXC image
+wget "$BASE/nixos-system-x86_64-linux.tar.xz"
+sha256sum nixos-system-x86_64-linux.tar.xz
+
+# Guix
+wget "$BASE/micro-file-server-0.6-guix.tar.xz" "$BASE/micro-file-server-0.6-guix.tar.xz.sha256"
+printf '%s  %s\n' "$(awk '{print $1}' micro-file-server-0.6-guix.tar.xz.sha256)" micro-file-server-0.6-guix.tar.xz | sha256sum -c -
+mkdir -p micro-file-server-guix
+tar -xJf micro-file-server-0.6-guix.tar.xz -C micro-file-server-guix
+./micro-file-server-guix/bin/micro-file-server --help
+```
 <a id="org0fa2131"></a>
 
 # Usage
