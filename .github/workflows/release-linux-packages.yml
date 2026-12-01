@@ -44,18 +44,18 @@ jobs:
 
       - name: Build .deb
         run: |
-          dpkg-deb --build --root-owner-group packaging/deb dist/micro-file-server_0.3_amd64.deb
-          dpkg-deb --info dist/micro-file-server_0.3_amd64.deb
-          sha256sum dist/micro-file-server_0.3_amd64.deb > dist/micro-file-server_0.3_amd64.deb.sha256
+          dpkg-deb --build --root-owner-group packaging/deb dist/micro-file-server_0.4_amd64.deb
+          dpkg-deb --info dist/micro-file-server_0.4_amd64.deb
+          sha256sum dist/micro-file-server_0.4_amd64.deb > dist/micro-file-server_0.4_amd64.deb.sha256
 
       - name: Upload package to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "${{ github.event.release.tag_name }}" ]; then
-            gh release upload "${{ github.event.release.tag_name }}" dist/micro-file-server_0.3_amd64.deb dist/micro-file-server_0.3_amd64.deb.sha256 --clobber
+            gh release upload "${{ github.event.release.tag_name }}" dist/micro-file-server_0.4_amd64.deb dist/micro-file-server_0.4_amd64.deb.sha256 --clobber
           else
-            echo "Artifact: dist/micro-file-server_0.3_amd64.deb"
+            echo "Artifact: dist/micro-file-server_0.4_amd64.deb"
           fi
 
       - uses: actions/upload-artifact@v4
@@ -133,16 +133,16 @@ jobs:
               pack=$(guix pack -L packaging/guix -RR -S /bin=bin -m packaging/guix/manifest.scm -f tarxz)
               test -n "$pack"
               test -f "$pack"
-              cp -n "$pack" /workspace/dist/micro-file-server-0.3-guix.tar.xz
+              cp -n "$pack" /workspace/dist/micro-file-server-0.4-guix.tar.xz
             '
-          sha256sum dist/micro-file-server-0.3-guix.tar.xz > dist/micro-file-server-0.3-guix.tar.xz.sha256
+          sha256sum dist/micro-file-server-0.4-guix.tar.xz > dist/micro-file-server-0.4-guix.tar.xz.sha256
 
       - name: Upload Guix artifacts to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "${{ github.event.release.tag_name }}" ]; then
-            gh release upload "${{ github.event.release.tag_name }}" dist/micro-file-server-0.3-guix.tar.xz dist/micro-file-server-0.3-guix.tar.xz.sha256 --clobber
+            gh release upload "${{ github.event.release.tag_name }}" dist/micro-file-server-0.4-guix.tar.xz dist/micro-file-server-0.4-guix.tar.xz.sha256 --clobber
           else
             echo "Generated Guix package is available in the workflow artifact"
           fi

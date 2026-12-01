@@ -2,7 +2,7 @@
 
 python3Packages.buildPythonApplication {
   pname = "micro-file-server";
-  version = "0.3";
+  version = "0.4";
   src = lib.cleanSource ../..;
 
   format = "other";
