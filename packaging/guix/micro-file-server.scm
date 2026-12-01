@@ -20,7 +20,7 @@
              "v" version ".tar.gz"))
        (sha256
         (base32
-         "3ceff871396caf1d405f2611f49a397bc64c9e9620620ea60892f22015c12932"))))
+         "REPLACE_WITH_52_CHAR_NIX_BASE32_HASH"))))
     (build-system pyproject-build-system)
     (arguments
      (list

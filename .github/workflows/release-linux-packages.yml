@@ -135,6 +135,16 @@ jobs:
         env:
           GUIX_BUILD_OPTIONS: --cores=2 --max-jobs=2
         run: |
+          curl --retry 5 --retry-connrefused -fsSL \
+            -o /tmp/v0.6.tar.gz \
+            "https://github.com/Anoncheg1/micro_file_server/archive/refs/tags/v0.6.tar.gz"
+
+          HASH="$(guix hash /tmp/v0.6.tar.gz)"
+          test -n "$HASH"
+
+          sed -i "s#REPLACE_WITH_52_CHAR_NIX_BASE32_HASH#$HASH#" packaging/guix/micro-file-server.scm
+          grep -q "$HASH" packaging/guix/micro-file-server.scm
+
           mkdir -p dist
           source "$GUIX_PROFILE/etc/profile"
           guix build -L packaging/guix micro-file-server
