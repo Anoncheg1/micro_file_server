@@ -80,14 +80,21 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          nix run github:nix-community/nixos-generators --extra-experimental-features 'nix-command flakes' -- -f proxmox-lxc --flake ./packaging/nix#my-template > /tmp/nixos-generator.log
-          output=$(grep -oE '/nix/store/[A-Za-z0-9]+-[^[:space:]:]+' /tmp/nixos-generator.log | tail -n1)
+          if ! nix run github:nix-community/nixos-generators --extra-experimental-features 'nix-command flakes' -- -f proxmox-lxc --flake ./packaging/nix#my-template 2>&1 | tee /tmp/nixos-generator.log; then
+            echo 'NixOS Proxmox LXC generator failed' >&2
+            exit 1
+          fi
+
+          # nixos-generators prints a result directory or a file directly. Search
+          # both so the collection works across nix and nixos-generators versions.
+          find /nix/store -maxdepth 3 -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c -exec cp -n {} dist/ \;
+
+          # Prefer the exact path printed by the generator, if it is a file.
+          output=$(grep -oE '/nix/store/[A-Za-z0-9][A-Za-z0-9_-]*-[^[:space:]\r\n]*' /tmp/nixos-generator.log | tail -n1 || true)
           if [ -n "$output" ] && [ -f "$output" ]; then
-            cp "$output" dist/
+            cp -n "$output" dist/
           elif [ -n "$output" ] && [ -d "$output" ]; then
-            find "$output" -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c -exec cp -n {} dist/ \;
-          else
-            find . -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -not -path './dist/*' -exec cp -n {} dist/ \;
+            find "$output" -maxdepth 5 -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c -exec cp -n {} dist/ \;
           fi
           find dist -maxdepth 1 -type f \( -name '*.tar.xz' -o -name '*.tar.zst' -o -name '*.tar.gz' -o -name '*.qcow2' \) -size +0c | grep -q . || {
             echo 'NixOS Proxmox LXC generation produced no artifact' >&2
