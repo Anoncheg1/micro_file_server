@@ -121,9 +121,12 @@ jobs:
       - name: Install Guix
         run: |
           set -euo pipefail
-          curl -L https://git.savannah.gnu.org/cgit/guix.git/plain/etc/guix-install.sh -o /tmp/guix-install.sh
-          chmod 0755 /tmp/guix-install.sh
-          sudo /tmp/guix-install.sh
+          curl -L https://codeberg.org/guix/guix/raw/branch/master/etc/guix-install.sh -o /tmp/guix-install.sh
+          test -s guix-install.sh
+          chmod +x guix-install.sh
+          yes | sudo ./guix-install.sh
+          sudo systemctl start guix-daemon || true
+          guix --version
           GUIX_PROFILE=/var/guix/profiles/per-user/root/current-guix
           test -f "$GUIX_PROFILE/bin/guix"
           echo "GUIX_PROFILE=$GUIX_PROFILE" >> "$GITHUB_ENV"
