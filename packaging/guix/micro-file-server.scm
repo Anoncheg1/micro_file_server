@@ -10,6 +10,10 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (guix licenses))
 
+(define %wrapper-file
+  (local-file
+   (string-append (dirname (current-filename)) "/wrapper.py")))
+
 (define-public micro-file-server
   (package
     (name "micro-file-server")
@@ -65,7 +69,7 @@
                   (const #t))
 
                 (mkdir-p (dirname script))
-                (copy-file #$(local-file "wrapper.py") script)
+                (copy-file #~%wrapper-file script)
                 (chmod script #o755)
                 (wrap-program script
                   `("PYTHONPATH" ":" = ,py-paths)
