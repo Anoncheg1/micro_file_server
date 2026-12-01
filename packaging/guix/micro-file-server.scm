@@ -30,6 +30,9 @@
     (build-system copy-build-system)
     (arguments
      (list
+      #:modules '((guix build copy-build-system)
+                  (guix build utils)
+                  (srfi srfi-1))
       #:install-plan
       ''(("micro-file-server.1" "share/man/man1/")
          (".cert" "share/micro-file-server/.cert"))
