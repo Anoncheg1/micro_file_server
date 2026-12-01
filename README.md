@@ -60,16 +60,16 @@ Lower version may work as well.
 # Installation
 
 ```bash
-BASE="https://github.com/Anoncheg1/micro_file_server/releases/download/v1.0"
+BASE="https://github.com/Anoncheg1/micro_file_server/releases/download/v1.0.1"
 
 # Debian / Ubuntu (amd64)
-wget "$BASE/micro-file-server_1.0_amd64.deb" "$BASE/micro-file-server_1.0_amd64.deb.sha256"
-printf '%s  %s\n' "$(awk '{print $1}' micro-file-server_1.0_amd64.deb.sha256)" micro-file-server_1.0_amd64.deb | sha256sum -c -
-sudo apt install ./micro-file-server_1.0_amd64.deb
+wget "$BASE/micro-file-server_1.0.1_amd64.deb" "$BASE/micro-file-server_1.0.1_amd64.deb.sha256"
+printf '%s  %s\n' "$(awk '{print $1}' micro-file-server_1.0.1_amd64.deb.sha256)" micro-file-server_1.0.1_amd64.deb | sha256sum -c -
+sudo apt install ./micro-file-server_1.0.1_amd64.deb
 micro-file-server --help
 
 # NixOS / Nix
-nix --extra-experimental-features 'nix-command flakes' profile install github:Anoncheg1/micro_file_server/v1.0#micro-file-server
+nix --extra-experimental-features 'nix-command flakes' profile install github:Anoncheg1/micro_file_server/v1.0.1#micro-file-server
 micro-file-server --help
 
 # NixOS Proxmox LXC image
@@ -77,21 +77,21 @@ wget "$BASE/nixos-system-x86_64-linux.tar.xz"
 sha256sum nixos-system-x86_64-linux.tar.xz
 
 # Guix package/profile install (native Guix approach)
-SOURCE="https://github.com/Anoncheg1/micro_file_server/archive/refs/tags/v1.0.tar.gz"
-wget -O v1.0.tar.gz "$SOURCE"
-HASH="$(guix hash v1.0.tar.gz)"
-tar -xzf v1.0.tar.gz
-cd micro_file_server-1.0
+SOURCE="https://github.com/Anoncheg1/micro_file_server/archive/refs/tags/v1.0.1.tar.gz"
+wget -O v1.0.1.tar.gz "$SOURCE"
+HASH="$(guix hash v1.0.1.tar.gz)"
+tar -xzf v1.0.1.tar.gz
+cd micro_file_server-1.0.1
 sed -i "s#REPLACE_WITH_52_CHAR_NIX_BASE32_HASH#$HASH#" packaging/guix/micro-file-server.scm
 guix install -f packaging/guix/micro-file-server.scm
 micro-file-server --help
 
 # Guix relocatable archive (no Guix package/profile management)
 cd ..
-wget "$BASE/micro-file-server-1.0-guix.tar.xz" "$BASE/micro-file-server-1.0-guix.tar.xz.sha256"
-printf '%s  %s\n' "$(awk '{print $1}' micro-file-server-1.0-guix.tar.xz.sha256)" micro-file-server-1.0-guix.tar.xz | sha256sum -c -
+wget "$BASE/micro-file-server-1.0.1-guix.tar.xz" "$BASE/micro-file-server-1.0.1-guix.tar.xz.sha256"
+printf '%s  %s\n' "$(awk '{print $1}' micro-file-server-1.0.1-guix.tar.xz.sha256)" micro-file-server-1.0.1-guix.tar.xz | sha256sum -c -
 mkdir -p micro-file-server-guix
-tar -xJf micro-file-server-1.0-guix.tar.xz -C micro-file-server-guix
+tar -xJf micro-file-server-1.0.1-guix.tar.xz -C micro-file-server-guix
 ./micro-file-server-guix/bin/micro-file-server --help
 
 # Gentoo

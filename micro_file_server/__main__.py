@@ -6,7 +6,7 @@
 # Author: <github.com/Anoncheg1,codeberg.org/Anoncheg>
 # Keywords: filesharing, fileserver, httpserver, simplehttp
 # URL: https://github.com/Anoncheg1/micro_file_server
-# Version: 1.0
+# Version: 1.0.1
 
 # {{{ - header
 

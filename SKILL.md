@@ -51,7 +51,7 @@ Verify both accepted paths and rejected traversal paths. Use `tmp_path` and asse
 
 ## Gentoo packaging
 
-- `micro_file_server-1.0.ebuild` is the project ebuild.
+- `micro_file_server-1.0.1.ebuild` is the project ebuild.
 - Cryptography is enabled by default through `IUSE="+cryptography"`.
 - Gunicorn is optional through `IUSE="-gunicorn"`.
 - Certificates are installed under `/usr/share/micro_file_server/.cert`.
