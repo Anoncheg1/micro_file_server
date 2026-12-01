@@ -74,7 +74,18 @@ micro-file-server --help
 wget "$BASE/nixos-system-x86_64-linux.tar.xz"
 sha256sum nixos-system-x86_64-linux.tar.xz
 
-# Guix
+# Guix package/profile install (native Guix approach)
+SOURCE="https://github.com/Anoncheg1/micro_file_server/archive/refs/tags/v0.6.tar.gz"
+wget -O v0.6.tar.gz "$SOURCE"
+HASH="$(guix hash v0.6.tar.gz)"
+tar -xzf v0.6.tar.gz
+cd micro_file_server-0.6
+sed -i "s#REPLACE_WITH_52_CHAR_NIX_BASE32_HASH#$HASH#" packaging/guix/micro-file-server.scm
+guix install -f packaging/guix/micro-file-server.scm
+micro-file-server --help
+
+# Guix relocatable archive (no Guix package/profile management)
+cd ..
 wget "$BASE/micro-file-server-0.6-guix.tar.xz" "$BASE/micro-file-server-0.6-guix.tar.xz.sha256"
 printf '%s  %s\n' "$(awk '{print $1}' micro-file-server-0.6-guix.tar.xz.sha256)" micro-file-server-0.6-guix.tar.xz | sha256sum -c -
 mkdir -p micro-file-server-guix
