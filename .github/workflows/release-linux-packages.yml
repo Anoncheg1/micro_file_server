@@ -151,7 +151,7 @@ jobs:
           pack=$(guix pack -L packaging/guix -RR -S /bin=bin -m packaging/guix/manifest.scm -f tarball -C xz)
           test -n "$pack"
           test -f "$pack"
-          cp -n "$pack" dist/micro-file-server-0.6-guix.tar.xz
+          cp -f "$pack" dist/micro-file-server-0.6-guix.tar.xz
           sha256sum dist/micro-file-server-0.6-guix.tar.xz > dist/micro-file-server-0.6-guix.tar.xz.sha256
 
       - name: Upload Guix artifacts to GitHub Release
