@@ -1,5 +1,5 @@
-name: Release Debian, Ubuntu, NixOS and Guix packages
-
+name: release-linux-packages
+# Release Debian, Ubuntu, NixOS and Guix packages
 on:
   release:
     types: [published]
