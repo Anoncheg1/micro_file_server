@@ -1,2 +1,2 @@
-(packages->manifest
- (list (@ (micro-file-server) micro-file-server)))
+(specifications->manifest
+ (list "micro-file-server"))
