@@ -12,7 +12,11 @@
 
 (define %wrapper-file
   (local-file
-   (string-append (dirname (current-filename)) "/wrapper.py")))
+   (let ((fn (current-filename)))
+     (if fn
+         (string-append (dirname fn) "/wrapper.py")
+         "packaging/guix/wrapper.py"))))
+
 
 (define-public micro-file-server
   (package
