@@ -98,6 +98,11 @@ tar -xJf micro-file-server-1.0-guix.tar.xz -C micro-file-server-guix
 eselect repository enable anonch
 emaint sync -r anonch
 FEATURES=test USE=gunicorn emerge --ask --verbose --tree app-misc/micro-file-server --autounmask=y
+
+# Any system
+git clone --depth=1 https://github.com/Anoncheg1/micro_file_server
+cd micro_file_server
+PYTHONPATH=. python3 packaging/guix/wrapper.py
 ```
 
 <a id="org0fa2131"></a>

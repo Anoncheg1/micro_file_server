@@ -499,4 +499,5 @@ def main():
 if __name__ == "__main__":
     main()
 else:
+    print("---- Default parameters:", args)
     check_upload_enabled()
