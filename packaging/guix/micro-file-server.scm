@@ -65,24 +65,7 @@
                   (const #t))
 
                 (mkdir-p (dirname script))
-                (with-output-to-file script
-                  (lambda ()
-                    (format #t "#!~a/bin/python3~%" python)
-                    (display "\
-import shutil
-import sys
-
-if shutil.which(\"gunicorn\"):
-    from gunicorn.app.wsgiapp import WSGIApplication
-    app = WSGIApplication(
-        \"micro_file_server.__main__:app\",
-        sys.argv[1:],
-    )
-    sys.exit(app.run())
-else:
-    from micro_file-server.__main__ import main
-    sys.exit(main())
-")))
+                (copy-file #$(local-file "wrapper.py") script)
                 (chmod script #o755)
                 (wrap-program script
                   `("PYTHONPATH" ":" = ,py-paths)
