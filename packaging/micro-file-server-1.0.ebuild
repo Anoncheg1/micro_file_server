@@ -8,7 +8,7 @@ inherit python-single-r1
 
 DESCRIPTION="Micro file server"
 HOMEPAGE="https://github.com/Anoncheg1/micro_file_server"
-MFS_VERSION="1.0"
+MFS_VERSION="${PV}"
 SRC_URI="https://github.com/Anoncheg1/micro_file_server/archive/refs/tags/v${MFS_VERSION}.tar.gz -> ${PN}-${MFS_VERSION}.tar.gz"
 
 S="${WORKDIR}/micro_file_server-${MFS_VERSION}"
@@ -26,7 +26,7 @@ RDEPEND="
 		dev-python/jinja2[${PYTHON_USEDEP}]
 		dev-python/werkzeug[${PYTHON_USEDEP}]
 		cryptography? ( dev-python/cryptography[${PYTHON_USEDEP}] )
-		gunicorn? ( dev-python/gunicorn[${PYTHON_USEDEP}] )
+		gunicorn? ( www-servers/gunicorn[${PYTHON_USEDEP}] )
 	')
 "
 DEPEND=""
