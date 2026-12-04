@@ -447,6 +447,7 @@ def upload_file():
         return abort(Response('File already exist. Abort!', 400))
     # save
     file.save(save_file)
+    print("---- File was uploaded:", save_file)
     return redirect(request.form['location']) # 200
 
 # {{{ - favicon (may be removed)
