@@ -1,3 +1,4 @@
+import os
 from io import BytesIO
 
 from flask.testing import FlaskClient
@@ -183,3 +184,60 @@ def test_template_renders_disabled_message(monkeypatch):
     assert response.status_code == 200
     assert b"Uploading disabled." in response.data
     assert b"Upload New File" not in response.data
+
+
+def test_dir_listing_skips_vanished_file(tmp_path, monkeypatch):
+    """Regression: a file listed by os.listdir() but gone by stat time
+    must not crash GET /. See Emacs lock file `.#foo` race."""
+    real_name = "real.txt"
+    real_file = tmp_path / real_name
+    real_file.write_text("hello")
+
+    phantom_name = ".#phantom"
+    real_listdir = os.listdir
+
+    def fake_listdir(path):
+        # Return the real directory contents plus a name that does not
+        # exist on disk — simulating an entry that vanishes between
+        # listdir() and the subsequent stat calls.
+        names = real_listdir(path)
+        if os.path.realpath(path) == os.path.realpath(str(tmp_path)):
+            names = list(names) + [phantom_name]
+        return names
+
+    real_getsize = os.path.getsize
+    real_getmtime = os.path.getmtime
+    real_isdir = os.path.isdir
+
+    def _is_phantom(path):
+        return isinstance(path, (str, bytes, os.PathLike)) and \
+            os.path.basename(os.fspath(path)) == phantom_name
+
+    def fake_getsize(path):
+        if _is_phantom(path):
+            raise FileNotFoundError(2, "No such file or directory", os.fspath(path))
+        return real_getsize(path)
+
+    def fake_getmtime(path):
+        if _is_phantom(path):
+            raise FileNotFoundError(2, "No such file or directory", os.fspath(path))
+        return real_getmtime(path)
+
+    def fake_isdir(path):
+        if _is_phantom(path):
+            raise FileNotFoundError(2, "No such file or directory", os.fspath(path))
+        return real_isdir(path)
+
+    monkeypatch.setattr(os, "listdir", fake_listdir)
+    monkeypatch.setattr(os.path, "getsize", fake_getsize)
+    monkeypatch.setattr(os.path, "getmtime", fake_getmtime)
+    monkeypatch.setattr(os.path, "isdir", fake_isdir)
+    monkeypatch.setattr(mfs, "BASE_DIR", str(tmp_path))
+
+    app.testing = True
+    with app.test_client() as client:
+        r = client.get("/")
+        assert r.status_code == 200
+        body = r.get_data(as_text=True)
+        assert real_name in body
+        assert phantom_name not in body

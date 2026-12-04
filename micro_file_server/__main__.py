@@ -266,63 +266,54 @@ def detect_mimetypes_file_command(abs_path: str) -> None | str:
     return None
 
 
-def get_filetype_images(abs_path: str, files: list[str]) -> Iterator[str]:
-    """List of unicode characters to describe file type."""
-
-    for fn in files:
-        img = ''
-        # for dirs
-        fp = os.path.join(abs_path, fn)
-        if os.path.islink(fp):
-            img = IMAGE_UNICODE_LINK
-        elif os.path.isdir(fp):
-            img = IMAGE_UNICODE_FOLDER
-        elif MIMETYPE_RECOGNITION:
-            ftype = mimetypes.guess_type(fp)[0]
-            if ftype is not None:
-                ft = ftype.split('/')[0]
-                if ft == 'image':
-                    img = IMAGE_UNICODE_IMAGE
-                elif ft == 'text' or ftype == 'application/x-sh':
-                    img = IMAGE_UNICODE_TEXT
-                elif ft == 'video':
-                    img = IMAGE_UNICODE_VIDEO
-                elif ft == 'audio':
-                    img = IMAGE_UNICODE_AUDIO
-            else:
-                try:
-                    if detect_mimetypes_file_command(fp) is not None:
-                        img = IMAGE_UNICODE_TEXT
-                except FileNotFoundError:
-                    pass
-        yield img
-
-
-def get_last_modified(abs_path: str, files: list[str]) -> Iterator[str]:
-    "Get mtime of files."
-    for f in files:
-        mtime_since_epoch = os.path.getmtime(os.path.join(abs_path, f))
-        yield datetime.datetime.fromtimestamp(mtime_since_epoch).strftime('%Y-%m-%d %H:%M:%S')
+def get_last_modified(abs_path: str, f: str) -> str:
+    "Get mtime of one file."
+    mtime_since_epoch = os.path.getmtime(os.path.join(abs_path, f))
+    return datetime.datetime.fromtimestamp(mtime_since_epoch).strftime('%Y-%m-%d %H:%M:%S')
 
 
 _SZ_UNITS = ['Byte', 'KB', 'MB', 'GB']
 
 
-def get_sizes(abs_path: str, files: list[str]) -> Iterator[str]:
-    "Get size of file as a string with: Byte, KB, MB, GB suffix."
-    for name in files:
-        p = os.path.join(abs_path, name)
-        # for dirs
-        if not os.path.isdir(p):
-            sz = float(os.path.getsize(p))
-            unit_idx = 0
-            while sz > 1024:
-                sz = sz / 1024
-                unit_idx += 1
-            size = f"{round(sz, 1):g} {_SZ_UNITS[unit_idx]}"
+def get_size(abs_path: str, name: str) -> str:
+    "Get size of one file as a string with: Byte, KB, MB, GB suffix."
+    p = os.path.join(abs_path, name)
+    if os.path.isdir(p):
+        return '-'
+    sz = float(os.path.getsize(p))
+    unit_idx = 0
+    while sz > 1024:
+        sz = sz / 1024
+        unit_idx += 1
+    return f"{round(sz, 1):g} {_SZ_UNITS[unit_idx]}"
+
+def get_filetype_image(abs_path: str, fn: str) -> str:
+    """Unicode character describing one file's type."""
+    img = ''
+    fp = os.path.join(abs_path, fn)
+    if os.path.islink(fp):
+        return IMAGE_UNICODE_LINK
+    if os.path.isdir(fp):
+        return IMAGE_UNICODE_FOLDER
+    if MIMETYPE_RECOGNITION:
+        ftype = mimetypes.guess_type(fp)[0]
+        if ftype is not None:
+            ft = ftype.split('/')[0]
+            if ft == 'image':
+                img = IMAGE_UNICODE_IMAGE
+            elif ft == 'text' or ftype == 'application/x-sh':
+                img = IMAGE_UNICODE_TEXT
+            elif ft == 'video':
+                img = IMAGE_UNICODE_VIDEO
+            elif ft == 'audio':
+                img = IMAGE_UNICODE_AUDIO
         else:
-            size = '-'
-        yield size
+            try:
+                if detect_mimetypes_file_command(fp) is not None:
+                    img = IMAGE_UNICODE_TEXT
+            except FileNotFoundError:
+                pass
+    return img
 
 
 # {{{ - Flask routines
@@ -382,24 +373,30 @@ def dir_listing(req_path: str):
         filenames = [x for x in filenames if not x.startswith('.')]
 
     # get sizes, last modified and folder images
-    fsizes = get_sizes(abs_path, filenames)
-    lm = get_last_modified(abs_path, filenames)
-    fimgs = get_filetype_images(abs_path, filenames)
-
-    files = [OFile(filename, image, size, last_modified)
-             for filename, image, size, last_modified
-             in zip(filenames, fimgs, fsizes, lm)]
+    # Skip any entry that raise unknown OSError.
+    files = []
+    for filename in filenames:
+        try:
+            image = get_filetype_image(abs_path, filename)
+            size = get_size(abs_path, filename)
+            last_modified = get_last_modified(abs_path, filename)
+        except OSError:
+            # File vanished (or became unreadable) after listdir().
+            continue
+        files.append(OFile(filename, image, size, last_modified))
 
     # sort, folders first
     if files:
         files = sorted(files, key=lambda x: x.folder_flag, reverse=True)
 
     # add '..' for mouse users
+    try:
+        dotdot_mtime = get_last_modified(abs_path, '..')
+    except OSError:
+        dotdot_mtime = ''
     files = [OFile(filename='..', image=IMAGE_UNICODE_FOLDER_OPEN,
-                   size='-',
-                   last_modified=next(get_last_modified(abs_path, ('..',)))
-                   )
-             ] + files
+                   size='-', last_modified=dotdot_mtime)] + files
+
     env = Environment(autoescape=True)
     # env.filters["path_join"] = posixpath.join
     env.filters["path_join"] = os.path.join
